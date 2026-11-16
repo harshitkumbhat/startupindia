@@ -110,8 +110,10 @@ document.addEventListener('DOMContentLoaded', function () {
     not_incorporated: 'Not Incorporated',
     prop_partnership: 'Proprietorship / Partnership'
   };
-  // Lead types that count as Google Ads conversions (shown via .form-success)
-  const QUALIFIED_LEAD_TYPES = ['dpiit', 'incorporation', 'conversion'];
+  // Lead types that count as Google Ads conversions (shown via .form-success).
+  // Only existing Pvt Ltd / LLP leads, so Smart Bidding doesn't learn to find
+  // not-yet-incorporated or proprietorship leads (they're still saved to HubSpot).
+  const QUALIFIED_LEAD_TYPES = ['dpiit'];
 
   function getChecked(name) {
     const el = document.querySelector('input[name="' + name + '"]:checked');
