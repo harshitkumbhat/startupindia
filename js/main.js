@@ -104,6 +104,30 @@ document.addEventListener('DOMContentLoaded', function () {
   // ===================================
   const DPIIT_PRICE = '₹9,999/-';
   const INCORPORATION_PRICE = '₹24,999';
+  const PACKAGES = {
+    dpiit: { label: 'DPIIT Recognition', price: '₹9,999/-', planLabel: 'Plan starting at' },
+    incorporation: { label: 'Pvt Ltd / LLP Incorporation', price: '₹24,999', planLabel: 'Incorporation from' },
+    incorporation_dpiit: { label: 'Incorporation + DPIIT Recognition', price: '₹49,999', planLabel: 'Package from' }
+  };
+  // Registered-name endings by entity (checked after removing dots, commas and brackets)
+  const NAME_SUFFIXES = {
+    pvt_ltd: /\s(private limited|pvt ltd|pvt limited|private ltd|pvtltd|limited|ltd)$/,
+    llp: /\s(llp|limited liability partnership)$/
+  };
+
+  function normaliseCompanyName(value) {
+    return value.toLowerCase().replace(/[.,()]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function isValidCompanyName(entity, value) {
+    const pattern = NAME_SUFFIXES[entity];
+    if (!pattern) return true;
+    const name = normaliseCompanyName(value);
+    if (!pattern.test(name)) return false;
+    // Needs a real name before the ending, not just "Pvt Ltd"
+    const base = name.replace(pattern, '').replace(/\s(pvt|private)$/, '').trim();
+    return /[a-z0-9]{2,}/.test(base) && base !== 'pvt' && base !== 'private';
+  }
   const ENTITY_LABELS = {
     pvt_ltd: 'Private Limited Company',
     llp: 'Limited Liability Partnership',
@@ -127,9 +151,11 @@ document.addEventListener('DOMContentLoaded', function () {
   function getLeadProfile() {
     const entity = getChecked('entity');
     const companyAge = isIncorporated(entity) ? getChecked('company_age') : '';
-    const budgetFit = getChecked('budget_fit');
+    const pkg = getChecked('package');
+    // budget_fit carries the chosen package to HubSpot / the sheet
+    const budgetFit = PACKAGES[pkg] ? 'Package: ' + PACKAGES[pkg].label + ' (from ' + PACKAGES[pkg].price.replace('/-', '') + ')' : '';
     let leadType;
-    if (budgetFit === 'Looking for free or cheaper option') {
+    if (pkg === 'none') {
       leadType = 'low_budget';
     } else if (isIncorporated(entity)) {
       leadType = companyAge === 'More than 10 years' ? 'not_eligible_age' : 'dpiit';
@@ -142,6 +168,7 @@ document.addEventListener('DOMContentLoaded', function () {
       entity: entity,
       businessType: ENTITY_LABELS[entity] || '',
       companyAge: companyAge,
+      package: pkg,
       budgetFit: budgetFit,
       leadType: leadType,
       qualified: QUALIFIED_LEAD_TYPES.indexOf(leadType) !== -1
@@ -174,29 +201,49 @@ document.addEventListener('DOMContentLoaded', function () {
       notice.hidden = incorporated;
     }
 
-    const price = incorporated ? DPIIT_PRICE : INCORPORATION_PRICE;
-    setText('budgetQuestion', incorporated
-      ? 'Our CA-led plans start at ' + DPIIT_PRICE.replace('/-', '') + '. Does that work for you?'
-      : 'Pvt Ltd / LLP incorporation starts from ' + INCORPORATION_PRICE + ' including government fees (depends on number of directors and share capital). Does that work for you?');
-    setText('formPlanLabel', incorporated ? 'Plan starting at' : 'Incorporation from');
-    setText('formPlanAmount', price);
+    // Show only the packages that fit this entity; clear a choice that no longer applies
+    const group = incorporated ? 'incorporated' : 'new';
+    document.querySelectorAll('[data-package-for]').forEach(function (card) {
+      const forGroup = card.getAttribute('data-package-for');
+      const show = forGroup === 'all' || forGroup === group;
+      card.hidden = !show;
+      const input = card.querySelector('input');
+      if (!show && input) input.checked = false;
+    });
+    const isConversion = entity === 'prop_partnership';
+    setText('pkgIncorporationName', isConversion ? 'Conversion to Pvt Ltd / LLP' : 'Pvt Ltd / LLP Incorporation');
+    setText('pkgComboName', isConversion ? 'Conversion + DPIIT Recognition' : 'Incorporation + DPIIT Recognition');
+    setText('packageNote', incorporated
+      ? 'Professional fee. DPIIT has no government fee. Final quote confirmed on your call.'
+      : 'Includes government fees for incorporation. Final quote depends on number of directors and share capital.');
     setText('formPriceNote', incorporated ? 'Starting ' + DPIIT_PRICE : 'From ' + INCORPORATION_PRICE + ' incl. govt fees');
+    applyPackageChoice(getChecked('package'));
 
     const companyNameEl = document.getElementById('companyName');
     if (companyNameEl) {
       companyNameEl.required = incorporated;
-      companyNameEl.placeholder = incorporated ? 'Enter your company name' : 'Proposed / current business name';
+      companyNameEl.placeholder = entity === 'pvt_ltd' ? 'e.g. Acme Technologies Private Limited'
+        : entity === 'llp' ? 'e.g. Acme Ventures LLP'
+        : 'Proposed / current business name';
     }
-    setText('companyNameLabel', incorporated ? 'Company Name' : 'Business Name (optional)');
+    setText('companyNameLabel', incorporated ? 'Registered Company Name' : 'Business Name (optional)');
+  }
+
+  // Step 3 price badge follows the chosen package
+  function applyPackageChoice(pkg) {
+    const info = PACKAGES[pkg] || (isIncorporated(getChecked('entity')) ? PACKAGES.dpiit : PACKAGES.incorporation);
+    setText('formPlanLabel', info.planLabel);
+    setText('formPlanAmount', info.price);
   }
 
   function showFormStep(step) {
     document.querySelectorAll('.form-step').forEach(function (el) {
       el.hidden = el.getAttribute('data-form-step') !== String(step);
     });
-    setText('formStepCount', 'Step ' + step + ' of 3');
+    const isExit = step === 'exit';
+    setText('formStepCount', isExit ? '' : 'Step ' + step + ' of 3');
     const bar = document.getElementById('formProgressBar');
-    if (bar) bar.style.width = (step / 3 * 100) + '%';
+    if (bar) bar.style.width = isExit ? '100%' : (step / 3 * 100) + '%';
     if (heroForm) heroForm.setAttribute('data-current-step', step);
   }
 
@@ -217,9 +264,9 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
 
-    document.querySelectorAll('input[name="budget_fit"]').forEach(function (el) {
+    document.querySelectorAll('input[name="package"]').forEach(function (el) {
       el.addEventListener('change', function () {
-        setVisible('budgetNotice', el.value === 'Looking for free or cheaper option');
+        applyPackageChoice(el.value);
       });
     });
 
@@ -230,8 +277,15 @@ document.addEventListener('DOMContentLoaded', function () {
           showFormError('Please select when your company was incorporated.', btn);
           return;
         }
-        if (!profile.budgetFit) {
-          showFormError('Please select an option to continue.', btn);
+        if (!profile.package) {
+          showFormError('Please choose a package to continue.', btn);
+          return;
+        }
+        if (profile.package === 'none') {
+          // No contact details collected for out-of-budget visitors
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'form_exit_budget', business_type: profile.businessType });
+          showFormStep('exit');
           return;
         }
         showFormStep(3);
@@ -240,7 +294,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     heroForm.querySelectorAll('[data-form-back]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const current = Number(heroForm.getAttribute('data-current-step')) || 1;
+        const currentAttr = heroForm.getAttribute('data-current-step');
+        const current = currentAttr === 'exit' ? 3 : Number(currentAttr) || 1;
         showFormStep(Math.max(1, current - 1));
       });
     });
@@ -334,6 +389,19 @@ document.addEventListener('DOMContentLoaded', function () {
       // Basic validation (business name is optional for not-yet-incorporated leads)
       if (!name || !email || !mobile || (isIncorporated(leadProfile.entity) && !companyName)) {
         showFormError('Please fill in all fields.');
+        return;
+      }
+
+      // Belt and braces: an out-of-budget choice never submits
+      if (leadProfile.package === 'none' || !leadProfile.package) {
+        showFormStep(2);
+        return;
+      }
+
+      if (isIncorporated(leadProfile.entity) && !isValidCompanyName(leadProfile.entity, companyName)) {
+        showFormError(leadProfile.entity === 'llp'
+          ? 'Please enter your full registered LLP name, ending in "LLP".'
+          : 'Please enter your full registered company name, ending in "Private Limited" or "Pvt Ltd".');
         return;
       }
 
@@ -499,7 +567,17 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
+        // If budget_fit is a dropdown in HubSpot, the new package values may be
+        // rejected: retry with an original option before dropping the extra fields
+        var legacyFields = fullFields.map(function (f) {
+          return f.name === 'budget_fit' ? { name: 'budget_fit', value: 'Yes, ready to start' } : f;
+        });
+
         submitToHubSpot(fullFields)
+          .catch(function (err) {
+            console.log('HubSpot rejected package value, retrying with legacy budget_fit:', err);
+            return submitToHubSpot(legacyFields);
+          })
           .catch(function (err) {
             console.log('HubSpot rejected qualification fields, retrying with base fields:', err);
             return submitToHubSpot(baseFields);

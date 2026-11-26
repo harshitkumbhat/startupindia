@@ -1049,6 +1049,64 @@ select.form-input option {
   color: rgba(255, 255, 255, 0.5);
 }
 
+/* Package cards (step 2) */
+.option-card-package {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.package-name {
+  font-weight: 600;
+  text-align: left;
+}
+
+.package-price {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-highlight-yellow);
+}
+
+.form-package-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Out-of-budget exit (no contact details collected) */
+.form-exit-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-white);
+}
+
+.form-exit-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.form-exit-steps {
+  margin: 0;
+  text-align: left;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.form-exit-steps a {
+  color: var(--color-highlight-yellow);
+  text-decoration: underline;
+}
+
+.form-step-exit .btn-form-back {
+  padding: 0.75rem 1.25rem;
+}
+
 /* Form Disclaimer */
 .form-disclaimer {
   display: flex;

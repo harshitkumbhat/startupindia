@@ -212,29 +212,55 @@
                                     only available to entities less than 10 years old. You can still leave your details
                                     and our CA will advise on your options.</div>
 
+                                <!-- Package choice: prices shown up front; "none" ends the form without contact details -->
                                 <div class="form-group">
-                                    <span class="form-label" id="budgetQuestion">Our CA-led plans start at ₹9,999. Does
-                                        that work for you?</span>
-                                    <div class="option-list" role="radiogroup" aria-labelledby="budgetQuestion">
-                                        <label class="option-card"><input type="radio" name="budget_fit"
-                                                value="Yes, ready to start"> <span>Yes, I want to get
-                                                started</span></label>
-                                        <label class="option-card"><input type="radio" name="budget_fit"
-                                                value="Wants to discuss options"> <span>I'd like to discuss
-                                                options</span></label>
-                                        <label class="option-card"><input type="radio" name="budget_fit"
-                                                value="Looking for free or cheaper option"> <span>I'm looking for a
-                                                free or cheaper option</span></label>
+                                    <span class="form-label" id="packageQuestion">Choose your package</span>
+                                    <div class="option-list" role="radiogroup" aria-labelledby="packageQuestion">
+                                        <label class="option-card option-card-package" data-package-for="incorporated">
+                                            <input type="radio" name="package" value="dpiit">
+                                            <span class="package-name">DPIIT Recognition</span>
+                                            <span class="package-price">from ₹9,999</span></label>
+                                        <label class="option-card option-card-package" data-package-for="new" hidden>
+                                            <input type="radio" name="package" value="incorporation">
+                                            <span class="package-name" id="pkgIncorporationName">Pvt Ltd / LLP
+                                                Incorporation</span>
+                                            <span class="package-price">from ₹24,999</span></label>
+                                        <label class="option-card option-card-package" data-package-for="new" hidden>
+                                            <input type="radio" name="package" value="incorporation_dpiit">
+                                            <span class="package-name" id="pkgComboName">Incorporation + DPIIT
+                                                Recognition</span>
+                                            <span class="package-price">from ₹49,999</span></label>
+                                        <label class="option-card" data-package-for="all">
+                                            <input type="radio" name="package" value="none">
+                                            <span>None of these fit my budget right now</span></label>
                                     </div>
+                                    <p class="form-package-note" id="packageNote">Prices are professional fees. Final
+                                        quote confirmed on your call.</p>
                                 </div>
-                                <div class="form-notice" id="budgetNotice" hidden>No problem — you can apply yourself on
-                                    the Startup India portal with no government fee (see <a href="#cost">Cost &amp;
-                                        Fees</a>). Leave your details if you'd still like a call.</div>
 
                                 <div class="form-step-nav">
                                     <button type="button" class="btn-form-back" data-form-back>Back</button>
                                     <button type="button" class="btn btn-form-submit btn-form-next"
                                         data-form-next>Continue</button>
+                                </div>
+                            </div>
+
+                            <!-- Exit: no package fits the budget — no contact details collected -->
+                            <div class="form-step form-step-exit" data-form-step="exit" hidden>
+                                <h3 class="form-exit-title">No problem — you can apply yourself</h3>
+                                <p class="form-exit-text">DPIIT recognition has <strong>no government fee</strong>.
+                                    Any Pvt Ltd or LLP under 10 years old can apply directly on the official Startup
+                                    India portal.</p>
+                                <ol class="form-exit-steps">
+                                    <li>Register on <a href="https://www.startupindia.gov.in/" target="_blank"
+                                            rel="noopener noreferrer">startupindia.gov.in</a></li>
+                                    <li>Fill in the DPIIT recognition form with your company details</li>
+                                    <li>Upload your incorporation certificate and a short write-up on your
+                                        innovation</li>
+                                </ol>
+                                <div class="form-step-nav">
+                                    <button type="button" class="btn-form-back" data-form-back>Back to
+                                        packages</button>
                                 </div>
                             </div>
 
