@@ -270,6 +270,27 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
 
+    // Gentle hint (never blocks) when a Pvt Ltd / LLP name lacks its registered ending
+    const nameInput = document.getElementById('companyName');
+    if (nameInput) {
+      const hint = document.createElement('p');
+      hint.id = 'companyNameHint';
+      hint.hidden = true;
+      hint.style.cssText = 'margin: 0.375rem 0 0; font-size: 0.75rem; line-height: 1.4; color: #fef08a;';
+      nameInput.closest('.input-wrapper').insertAdjacentElement('afterend', hint);
+      const updateHint = function () {
+        const entity = getChecked('entity');
+        const value = nameInput.value.trim();
+        const show = isIncorporated(entity) && value.length > 2 && !isValidCompanyName(entity, value);
+        hint.textContent = entity === 'llp'
+          ? 'Tip: add your registered name with "LLP", e.g. Acme Ventures LLP'
+          : 'Tip: add your registered name with "Pvt Ltd", e.g. Acme Technologies Pvt Ltd';
+        hint.hidden = !show;
+      };
+      nameInput.addEventListener('blur', updateHint);
+      nameInput.addEventListener('input', function () { if (!hint.hidden) updateHint(); });
+    }
+
     heroForm.querySelectorAll('[data-form-next]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const profile = getLeadProfile();
@@ -395,13 +416,6 @@ document.addEventListener('DOMContentLoaded', function () {
       // Belt and braces: an out-of-budget choice never submits
       if (leadProfile.package === 'none' || !leadProfile.package) {
         showFormStep(2);
-        return;
-      }
-
-      if (isIncorporated(leadProfile.entity) && !isValidCompanyName(leadProfile.entity, companyName)) {
-        showFormError(leadProfile.entity === 'llp'
-          ? 'Please enter your full registered LLP name, ending in "LLP".'
-          : 'Please enter your full registered company name, ending in "Private Limited" or "Pvt Ltd".');
         return;
       }
 
